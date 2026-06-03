@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hệ thống Lập lịch Thời khóa biểu Thông minh - Smart Schedule Planner</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Main App Container -->
+  <div class="app-container">
+    
+    <!-- Top Navigation Bar -->
+    <header class="app-header">
+      <div class="header-logo">
+        <div class="logo-icon">
+          <i data-lucide="calendar-days"></i>
+        </div>
+        <div class="logo-text">
+          <h1>SmartScheduler</h1>
+          <span>Tối ưu hóa thời khóa biểu tự động</span>
+        </div>
+      </div>
+      
+      <div class="header-actions">
+        <button id="btn-load-preset-success" class="btn btn-secondary btn-sm" title="Nạp thời khóa biểu mẫu có phương án hoàn hảo">
+          <i data-lucide="sparkles"></i> Mẫu Thành Công
+        </button>
+        <button id="btn-load-preset-conflict" class="btn btn-secondary btn-sm" title="Nạp dữ liệu mẫu bị trùng lịch để xem gợi ý xung đột">
+          <i data-lucide="alert-triangle"></i> Mẫu Xung Đột
+        </button>
+        <button id="btn-clear-all" class="btn btn-danger-outline btn-sm" title="Xóa toàn bộ dữ liệu hiện tại">
+          <i data-lucide="trash-2"></i> Xóa Hết
+        </button>
+        <div class="theme-toggle">
+          <button id="btn-theme-toggle" class="btn-theme" title="Chuyển chế độ sáng/tối">
+            <i data-lucide="sun" class="sun-icon"></i>
+            <i data-lucide="moon" class="moon-icon"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- App Body (Grid Layout) -->
+    <main class="app-body">
+      
+      <!-- Sidebar Control Panel -->
+      <aside class="sidebar">
+        
+        <!-- Tab Navigation inside Sidebar -->
+        <div class="sidebar-tabs">
+          <button class="tab-btn active" data-tab="courses-tab">
+            <i data-lucide="book-open"></i> Môn học & Lớp HP
+          </button>
+          <button class="tab-btn" data-tab="personal-tab">
+            <i data-lucide="user-check"></i> Lịch bận cá nhân
+          </button>
+        </div>
+
+        <div class="tab-content active" id="courses-tab">
+          <div class="section-header">
+            <h3>Danh sách môn học mong muốn</h3>
+            <button id="btn-add-course" class="btn btn-primary btn-sm">
+              <i data-lucide="plus"></i> Thêm Môn
+            </button>
+          </div>
+          
+          <div id="course-list-container" class="scrollable-list">
+            <!-- Dynamic course cards go here -->
+            <div class="empty-state">
+              <i data-lucide="book-open" class="empty-icon"></i>
+              <p>Chưa có môn học nào. Nhấn "Thêm Môn" hoặc nạp dữ liệu mẫu để bắt đầu.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-content" id="personal-tab">
+          <div class="section-header">
+            <h3>Lịch bận cố định</h3>
+            <button id="btn-add-busy" class="btn btn-primary btn-sm">
+              <i data-lucide="plus"></i> Thêm Lịch Bận
+            </button>
+          </div>
+          
+          <div id="busy-list-container" class="scrollable-list">
+            <!-- Dynamic busy slots go here -->
+            <div class="empty-state">
+              <i data-lucide="clock" class="empty-icon"></i>
+              <p>Chưa có lịch bận cá nhân nào. Hãy thêm các khung giờ đi làm thêm, học tiếng Anh,...</p>
+            </div>
+          </div>
+        </div>
+        
+      </aside>
+
+      <!-- Main Display Area -->
+      <section class="main-content">
+        
+        <!-- Results Banner & Controls -->
+        <div class="results-header" id="results-bar">
+          <div class="status-info">
+            <div class="status-badge" id="status-badge">
+              <i data-lucide="info"></i> <span>Chưa có dữ liệu</span>
+            </div>
+            <div class="status-message" id="status-message">
+              Hãy nhập môn học và lịch bận để tạo thời khóa biểu.
+            </div>
+          </div>
+          
+          <div class="navigation-controls" id="schedule-nav" style="display: none;">
+            <button id="btn-prev-schedule" class="btn btn-secondary btn-icon" title="Phương án trước">
+              <i data-lucide="chevron-left"></i>
+            </button>
+            <span class="nav-indicator" id="schedule-indicator">Phương án 1 / 1</span>
+            <button id="btn-next-schedule" class="btn btn-secondary btn-icon" title="Phương án sau">
+              <i data-lucide="chevron-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Dashboard Widgets for Conflict Analysis (Hidden by default, shown on failure) -->
+        <div class="conflict-panel" id="conflict-panel" style="display: none;">
+          <div class="conflict-card alert-card">
+            <div class="conflict-header">
+              <i data-lucide="alert-octagon" class="conflict-icon-red"></i>
+              <h4>Phân Tích Điểm Nghẽn (Xung Đột Nghiêm Trọng)</h4>
+            </div>
+            <p class="conflict-desc">Dưới đây là các lớp học phần hoặc lịch bận bị chồng chéo nhiều nhất, gây ra việc không thể sắp xếp được thời khóa biểu hoàn hảo:</p>
+            <ul class="bottleneck-list" id="bottleneck-list">
+              <!-- Dynamic bottleneck items go here -->
+            </ul>
+          </div>
+
+          <div class="conflict-card suggestion-card">
+            <div class="conflict-header">
+              <i data-lucide="lightbulb" class="conflict-icon-amber"></i>
+              <h4>Đề Xuất Phương Án Tối Ưu (Ít Xung Đột Nhất)</h4>
+            </div>
+            <p class="conflict-desc">Chọn các phương án dưới đây để xem trên lịch. Các phần trùng lịch được đánh dấu viền đỏ gạch chéo để bạn cân nhắc điều chỉnh:</p>
+            <div class="suggestion-list" id="suggestion-list">
+              <!-- Dynamic suggestions items go here -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Weekly Calendar Grid Container -->
+        <div class="calendar-container">
+          <div class="calendar-wrapper">
+            <div class="calendar-grid-header">
+              <div class="time-column-header">Tiết / Giờ</div>
+              <div class="day-column-header">Thứ 2</div>
+              <div class="day-column-header">Thứ 3</div>
+              <div class="day-column-header">Thứ 4</div>
+              <div class="day-column-header">Thứ 5</div>
+              <div class="day-column-header">Thứ 6</div>
+              <div class="day-column-header">Thứ 7</div>
+              <div class="day-column-header text-sunday">Chủ Nhật</div>
+            </div>
+            
+            <div class="calendar-grid-body" id="calendar-grid">
+              <!-- Grid lines and dynamic slot elements are rendered here -->
+            </div>
+          </div>
+        </div>
+        
+      </section>
+      
+    </main>
+  </div>
+
+  <!-- ================= MODALS / DIALOGS ================= -->
+
+  <!-- Modal: Add / Edit Course -->
+  <div class="modal-overlay" id="modal-course">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-course-title">Thêm môn học mới</h3>
+        <button class="btn-close-modal" onclick="closeModal('modal-course')">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form id="form-course">
+        <input type="hidden" id="form-course-id">
+        <div class="form-group">
+          <label for="course-name">Tên môn học <span class="required">*</span></label>
+          <input type="text" id="course-name" placeholder="Ví dụ: Giải tích 1, Cơ sở dữ liệu..." required>
+        </div>
+        <div class="form-group">
+          <label>Màu sắc hiển thị</label>
+          <div class="color-picker-grid">
+            <label class="color-radio" style="background-color: #6366f1;">
+              <input type="radio" name="course-color" value="#6366f1" checked>
+              <span></span>
+            </label>
+            <label class="color-radio" style="background-color: #3b82f6;">
+              <input type="radio" name="course-color" value="#3b82f6">
+              <span></span>
+            </label>
+            <label class="color-radio" style="background-color: #10b981;">
+              <input type="radio" name="course-color" value="#10b981">
+              <span></span>
+            </label>
+            <label class="color-radio" style="background-color: #f59e0b;">
+              <input type="radio" name="course-color" value="#f59e0b">
+              <span></span>
+            </label>
+            <label class="color-radio" style="background-color: #ef4444;">
+              <input type="radio" name="course-color" value="#ef4444">
+              <span></span>
+            </label>
+            <label class="color-radio" style="background-color: #8b5cf6;">
+              <input type="radio" name="course-color" value="#8b5cf6">
+              <span></span>
+            </label>
+            <label class="color-radio" style="background-color: #ec4899;">
+              <input type="radio" name="course-color" value="#ec4899">
+              <span></span>
+            </label>
+            <label class="color-radio" style="background-color: #06b6d4;">
+              <input type="radio" name="course-color" value="#06b6d4">
+              <span></span>
+            </label>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-course')">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu lại</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Section -->
+  <div class="modal-overlay" id="modal-section">
+    <div class="modal-box modal-lg">
+      <div class="modal-header">
+        <h3 id="modal-section-title">Thêm lớp học phần</h3>
+        <button class="btn-close-modal" onclick="closeModal('modal-section')">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form id="form-section">
+        <input type="hidden" id="form-section-course-id">
+        <input type="hidden" id="form-section-id">
+        
+        <div class="row">
+          <div class="col-6">
+            <div class="form-group">
+              <label for="section-name">Tên lớp / Mã lớp học phần <span class="required">*</span></label>
+              <input type="text" id="section-name" placeholder="Ví dụ: L01, Nhóm 2, K72A..." required>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="form-group">
+              <label for="section-room">Phòng học (tùy chọn)</label>
+              <input type="text" id="section-room" placeholder="Ví dụ: A101, H3-302...">
+            </div>
+          </div>
+        </div>
+        
+        <div class="divider">Khung thời gian biểu (Có thể thêm nhiều buổi học)</div>
+        
+        <div id="section-slots-container">
+          <!-- Dynamic slot row inputs go here -->
+        </div>
+
+        <button type="button" id="btn-add-slot-row" class="btn btn-secondary-outline btn-sm btn-full mb-3">
+          <i data-lucide="plus"></i> Thêm buổi học khác cho lớp này
+        </button>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-section')">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu lại</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Personal Busy Slot -->
+  <div class="modal-overlay" id="modal-busy">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-busy-title">Thêm lịch bận cá nhân</h3>
+        <button class="btn-close-modal" onclick="closeModal('modal-busy')">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form id="form-busy">
+        <input type="hidden" id="form-busy-id">
+        
+        <div class="form-group">
+          <label for="busy-name">Tên hoạt động bận <span class="required">*</span></label>
+          <input type="text" id="busy-name" placeholder="Ví dụ: Đi làm thêm, Học IELTS, Học bơi..." required>
+        </div>
+        
+        <div class="row">
+          <div class="col-4">
+            <div class="form-group">
+              <label for="busy-day">Thứ</label>
+              <select id="busy-day" class="form-control">
+                <option value="2">Thứ 2</option>
+                <option value="3">Thứ 3</option>
+                <option value="4">Thứ 4</option>
+                <option value="5">Thứ 5</option>
+                <option value="6">Thứ 6</option>
+                <option value="7">Thứ 7</option>
+                <option value="8">Chủ Nhật</option>
+              </select>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="form-group">
+              <label for="busy-start">Tiết bắt đầu</label>
+              <select id="busy-start" class="form-control">
+                <!-- Will be populated 1 to 12 dynamically -->
+              </select>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="form-group">
+              <label for="busy-num">Số tiết bận</label>
+              <select id="busy-num" class="form-control">
+                <option value="1">1 tiết</option>
+                <option value="2">2 tiết</option>
+                <option value="3">3 tiết</option>
+                <option value="4">4 tiết</option>
+                <option value="5">5 tiết</option>
+                <option value="6">6 tiết</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-busy')">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu lại</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="app.js"></script>
+</body>
+</html>
